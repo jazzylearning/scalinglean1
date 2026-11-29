@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="corporate">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lean Startup – Business Case & Traction Model Calculators</title>
+<link href="https://cdn.jsdelivr.net/npm/daisyui@latest/dist/full.min.css" rel="stylesheet" type="text/css" />
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  .result { font-variant-numeric: tabular-nums; }
+  .formula { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .75rem; opacity: .6; }
+  input[type=number]::-webkit-inner-spin-button { opacity: 1; }
+  .stage-bar { transition: width .4s ease; }
+  @media print { .no-print { display:none !important; } .card { break-inside: avoid; } }
+</style>
+</head>
+<body class="bg-base-200 min-h-screen">
+
+<!-- NAV -->
+<div class="navbar bg-base-100 shadow sticky top-0 z-50 no-print">
+  <div class="flex-1">
+    <span class="text-xl font-bold px-2">🚀 Lean Startup Calculators</span>
+  </div>
+  <div class="flex-none gap-2">
+    <select id="currency" class="select select-bordered select-sm">
+      <option value="CHF" selected>CHF</option>
+      <option value="EUR">EUR</option>
+      <option value="USD">USD</option>
+    </select>
+    <button class="btn btn-sm btn-outline" onclick="resetDefaults()">Reset to Excel values</button>
+    <button class="btn btn-sm btn-primary" onclick="window.print()">Print / PDF</button>
+  </div>
+</div>
+
+<!-- HERO -->
+<div class="hero bg-gradient-to-r from-primary to-secondary text-primary-content py-10">
+  <div class="hero-content text-center">
+    <div class="max-w-3xl">
+      <h1 class="text-4xl font-bold">Scaling Lean – Business Case Calculations</h1>
+      <p class="py-4 opacity-90">Turn a time-boxed <b>Minimum Success Criteria</b> into customer throughput, a visitor funnel and a 3-stage
+        <b>Traction Model</b> (Problem/Solution Fit → Product/Market Fit → Scale). All values update live. Defaults reproduce the VitalHealth case from the Excel workbook.</p>
+      <div class="flex flex-wrap justify-center gap-2 no-print">
+        <a href="#step1" class="btn btn-sm glass">1. Success Criteria</a>
+        <a href="#step2" class="btn btn-sm glass">2. Customer Throughput</a>
+        <a href="#step3" class="btn btn-sm glass">3. Funnel Test</a>
+        <a href="#traction" class="btn btn-sm glass">Traction Model</a>
+        <a href="#anchor" class="btn btn-sm glass">Pricing Anchor</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<main class="max-w-6xl mx-auto p-4 md:p-8 space-y-8">
+
+  <!-- KPI SUMMARY -->
+  <div class="stats stats-vertical lg:stats-horizontal shadow w-full bg-base-100">
+    <div class="stat">
+      <div class="stat-title">Active customers needed</div>
+      <div class="stat-value text-primary result" id="kpiActive">–</div>
+      <div class="stat-desc">to hit the yearly revenue target</div>
+    </div>
+    <div class="stat">
+      <div class="stat-title">New customers / year</div>
+      <div class="stat-value text-secondary result" id="kpiThroughput">–</div>
+      <div class="stat-desc">customer throughput rate</div>
+    </div>
+    <div class="stat">
+      <div class="stat-title">Visitors / year</div>
+      <div class="stat-value result" id="kpiVisitors">–</div>
+      <div class="stat-desc" id="kpiVisitorsDesc">at given conversion rate</div>
+    </div>
+    <div class="stat">
+      <div class="stat-title">Customer LTV</div>
+      <div class="stat-value text-accent result" id="kpiLTV">–</div>
+      <div class="stat-desc">lifetime value per customer</div>
+    </div>
+  </div>
+
+  <!-- STEP 1 -->
+  <section id="step1" class="card bg-base-100 shadow">
+    <div class="card-body">
+      <h2 class="card-title text-2xl">1. Determine your Minimum Success Criteria</h2>
+      <p>Don't only look at the maximum potential of a market. Instead, define a <b>time-boxed minimum success criteria</b>: where do you stand after 1, 2, 3, 5 years? It is often a <b>revenue goal at year X</b> (2 or 3).</p>
+      <div class="alert alert-info mt-2"><span>💡 Health SaaS products target a gross margin above 80%.</span></div>
+      <div class="grid md:grid-cols-2 gap-4 mt-4">
+        <label class="form-control">
+          <div class="label"><span class="label-text font-semibold">Yearly Revenue Target</span><span class="label-text-alt cur">CHF</span></div>
+          <input id="revTarget" type="number" step="1000" min="0" class="input input-bordered input-primary" />
+          <div class="label"><span class="label-text-alt">Excel C23 – input</span></div>
+        </label>
+        <label class="form-control">
+          <div class="label"><span class="label-text font-semibold">Target year (time box)</span></div>
+          <select id="targetYear" class="select select-bordered">
+            <option value="1">Year 1</option><option value="2">Year 2</option>
+            <option value="3" selected>Year 3</option><option value="5">Year 5</option>
+          </select>
+          <div class="label"><span class="label-text-alt">Informational – labels your goal</span></div>
+        </label>
+      </div>
+    </div>
+  </section>
+
+  <!-- STEP 2 -->
+  <section id="step2" class="card bg-base-100 shadow">
+    <div class="card-body">
+      <h2 class="card-title text-2xl">2. Convert your Minimum Success Criteria to Customer Throughput</h2>
+      <p>A revenue goal is decoupled from the specifics of a business model. Therefore: convert it into a <b>customer throughput</b> number.</p>
+
+      <!-- Step 2.1 Pricing -->
+      <div class="divider">Step 1 · Pricing Model</div>
+      <ul class="list-disc ml-6 text-sm space-y-1">
+        <li>Anchor your pricing against the customers' existing alternatives – ideally evidence of monetizable pain.</li>
+        <li>First estimate an order of magnitude: 1, 10, 100 or 1000 per month?</li>
+        <li>Multisided models: users pay with a derivative currency (e.g. Facebook: average revenue per user = CPM × monthly page views).</li>
+      </ul>
+      <div class="grid md:grid-cols-3 gap-4 mt-4">
+        <label class="form-control">
+          <div class="label"><span class="label-text font-semibold">Billable units per customer / year</span></div>
+          <input id="units" type="number" step="1" min="0" class="input input-bordered input-primary" />
+          <div class="label"><span class="label-text-alt">e.g. consultations per year (Excel: 120)</span></div>
+        </label>
+        <label class="form-control">
+          <div class="label"><span class="label-text font-semibold">Price per unit</span><span class="label-text-alt cur">CHF</span></div>
+          <input id="unitPrice" type="number" step="0.1" min="0" class="input input-bordered input-primary" />
+          <div class="label"><span class="label-text-alt">Excel: 2.5 (note: "CHF 1 per consultation or 1% of consultation revenue")</span></div>
+        </label>
+        <div class="bg-base-200 rounded-box p-4">
+          <div class="text-sm opacity-70">Yearly Customer Revenue</div>
+          <div class="text-2xl font-bold result" id="yearlyCustRev">–</div>
+          <div class="formula">C25 = units × price</div>
+          <div class="text-sm opacity-70 mt-2">Price per Month</div>
+          <div class="text-xl font-semibold result" id="pricePerMonth">–</div>
+          <div class="formula">C26 = C25 / 12</div>
+        </div>
+      </div>
+
+      <!-- Step 2.2 Active customers -->
+      <div class="divider">Step 2 · Number of Active Customers needed</div>
+      <div class="grid md:grid-cols-2 gap-4">
+        <div class="bg-primary/10 rounded-box p-4">
+          <div class="text-sm opacity-70">Number of Active Customers</div>
+          <div class="text-3xl font-bold text-primary result" id="activeCustomers">–</div>
+          <div class="formula">C24 = Revenue Target / Yearly Customer Revenue</div>
+        </div>
+      </div>
+
+      <!-- Step 2.3 LTV -->
+      <div class="divider">Step 3 · Estimating Life-time Value (LTV)</div>
+      <ul class="list-disc ml-6 text-sm space-y-1">
+        <li>What problem am I solving? Single-occurrence or recurring? If recurring, how frequently and for how long? Think in Jobs to be Done.</li>
+        <li>Study analogs: in SaaS, Salesforce reports a four-year customer lifetime.</li>
+        <li>Conservative estimate for most businesses: &lt;1 yr (one-time use product) up to 5 years.</li>
+      </ul>
+      <div class="grid md:grid-cols-3 gap-4 mt-4">
+        <div class="form-control">
+          <div class="label"><span class="label-text font-semibold">Lifetime input method</span></div>
+          <div class="join">
+            <input class="join-item btn btn-sm" type="radio" name="ltMode" value="years" aria-label="Years" checked />
+            <input class="join-item btn btn-sm" type="radio" name="ltMode" value="churn" aria-label="Monthly churn" />
+          </div>
+          <div class="label"><span class="label-text-alt">Lifetime = 1 / monthly churn rate</span></div>
+        </div>
+        <label class="form-control" id="ltYearsWrap">
+          <div class="label"><span class="label-text font-semibold">Customer Lifetime (yrs.)</span></div>
+          <input id="lifetime" type="number" step="0.25" min="0" class="input input-bordered input-primary" />
+          <div class="label"><span class="label-text-alt">Excel C41 – input (2)</span></div>
+        </label>
+        <label class="form-control hidden" id="ltChurnWrap">
+          <div class="label"><span class="label-text font-semibold">Monthly churn rate (%)</span></div>
+          <input id="churn" type="number" step="0.1" min="0.01" class="input input-bordered input-primary" />
+          <div class="label"><span class="label-text-alt" id="churnHint">e.g. 2% → 50 months</span></div>
+        </label>
+      </div>
+      <div class="grid md:grid-cols-2 gap-4 mt-2">
+        <div class="bg-accent/10 rounded-box p-4">
+          <div class="text-sm opacity-70">LTV</div>
+          <div class="text-3xl font-bold text-accent result" id="ltv">–</div>
+          <div class="formula">C40 = Lifetime × Yearly Customer Revenue</div>
+        </div>
+        <div class="bg-secondary/10 rounded-box p-4">
+          <div class="text-sm opacity-70">Customer Throughput rate (new customers per year)</div>
+          <div class="text-3xl font-bold text-secondary result" id="throughput">–</div>
+          <div class="formula">C42 = Revenue Target / LTV</div>
+        </div>
+      </div>
+      <div class="alert alert-warning mt-4 text-sm">
+        <span>📈 <b>Increasing pricing is the strongest way to reduce the customer production rate.</b> Anchor your pricing against the customer's existing alternatives
+          (see <a class="link" href="https://www.youtube.com/watch?v=QUuFbrjvTGw" target="_blank" rel="noopener">Steve Jobs</a>) – e.g. against building their own solution at 50 / developer hour.</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- STEP 3 -->
+  <section id="step3" class="card bg-base-100 shadow">
+    <div class="card-body">
+      <h2 class="card-title text-2xl">3. Test / Refine your Business Model against your Minimum Success Criteria</h2>
+      <p class="text-sm">Most SaaS products average a <b>1% conversion</b> from visitors to customers. Assume 10% of leads convert into trials and 10% of trials convert into customers.</p>
+      <div class="grid md:grid-cols-3 gap-4 mt-4 items-end">
+        <label class="form-control">
+          <div class="label"><span class="label-text font-semibold">Conversion rate (%)</span><span class="label-text-alt" id="convLabel"></span></div>
+          <input id="conversion" type="range" min="0.5" max="100" step="0.5" class="range range-primary" />
+          <input id="conversionNum" type="number" min="0.1" max="100" step="0.1" class="input input-bordered input-sm mt-2" />
+          <div class="label"><span class="label-text-alt">Excel C50 – input (30%)</span></div>
+        </label>
+        <div class="md:col-span-2 flex flex-wrap gap-2">
+          <span class="text-sm opacity-70 w-full">Presets:</span>
+          <button class="btn btn-xs" onclick="setConv(1)">1% SaaS average</button>
+          <button class="btn btn-xs" onclick="setConv(10)">10% lead→trial</button>
+          <button class="btn btn-xs" onclick="setConv(30)">30% (Excel)</button>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto mt-4">
+        <table class="table table-zebra">
+          <thead><tr><th></th><th class="text-right">per Year</th><th class="text-right">per Month</th><th class="text-right">per Week</th><th class="text-right">per Day</th></tr></thead>
+          <tbody class="result">
+            <tr><th>Number of visitors</th><td class="text-right" id="visY"></td><td class="text-right" id="visM"></td><td class="text-right" id="visW"></td><td class="text-right" id="visD"></td></tr>
+            <tr><th>Number of new customers</th><td class="text-right" id="ncY"></td><td class="text-right" id="ncM"></td><td class="text-right" id="ncW"></td><td class="text-right" id="ncD"></td></tr>
+          </tbody>
+        </table>
+        <p class="formula mt-1">Visitors/yr = New customers/yr ÷ Conversion · Month = Year/12 · Week = Month/4 · Day = Week/5 (working days)</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- TRACTION MODEL -->
+  <section id="traction" class="card bg-base-100 shadow">
+    <div class="card-body">
+      <h2 class="card-title text-2xl">Traction Model</h2>
+      <p>The minimum success criteria time box is several years into the future. Break the goal into smaller milestones with a three-stage plan.
+        <b>Always calculate with an order of magnitude of 10 between each stage</b> (e.g. 40 → 400 → 4,000 customers).</p>
+
+      <div class="grid md:grid-cols-3 gap-4 mt-4">
+        <label class="form-control">
+          <div class="label"><span class="label-text font-semibold">Stage multiplier</span></div>
+          <input id="stageFactor" type="number" min="1" step="1" class="input input-bordered input-primary" />
+          <div class="label"><span class="label-text-alt">Excel uses 10</span></div>
+        </label>
+        <label class="form-control">
+          <div class="label"><span class="label-text font-semibold">Lead → Trial ratio</span></div>
+          <input id="leadTrial" type="number" min="1" step="1" class="input input-bordered input-primary" />
+          <div class="label"><span class="label-text-alt">100 leads → 10 trials → 1 customer (Excel: 10)</span></div>
+        </label>
+      </div>
+
+      <!-- Stage bars -->
+      <div class="space-y-3 mt-4" id="stageBars"></div>
+
+      <div class="grid lg:grid-cols-3 gap-4 mt-6">
+        <!-- Scale -->
+        <div class="card bg-success/10 border border-success/30">
+          <div class="card-body p-5">
+            <div class="badge badge-success">Stage 3</div>
+            <h3 class="font-bold text-lg">Scale Success</h3>
+            <p class="text-xs opacity-70">Find the right engines of growth to realize the full potential of your business model.</p>
+            <table class="table table-sm result">
+              <tr><td>Yearly Revenue Target</td><td class="text-right font-semibold" id="tScaleRev"></td></tr>
+              <tr><td>Yearly Customer Revenue</td><td class="text-right font-semibold" id="tScaleCR"></td></tr>
+              <tr><td>Number of Active Customers</td><td class="text-right font-semibold" id="tScaleAC"></td></tr>
+              <tr><td>New Customers per Year</td><td class="text-right font-semibold" id="tScaleNC"></td></tr>
+            </table>
+          </div>
+        </div>
+        <!-- PMF -->
+        <div class="card bg-info/10 border border-info/30">
+          <div class="card-body p-5">
+            <div class="badge badge-info">Stage 2</div>
+            <h3 class="font-bold text-lg">Product/Market Fit Success</h3>
+            <p class="text-xs opacity-70">Demonstrate your business model working at small scale. You don't need lots of users, just a few good customers.</p>
+            <table class="table table-sm result">
+              <tr><td>Number of Customers</td><td class="text-right font-semibold" id="tPmfC"></td></tr>
+            </table>
+            <p class="formula">= Active Customers ÷ multiplier</p>
+          </div>
+        </div>
+        <!-- PSF -->
+        <div class="card bg-warning/10 border border-warning/30">
+          <div class="card-body p-5">
+            <div class="badge badge-warning">Stage 1</div>
+            <h3 class="font-bold text-lg">Problem/Solution Fit Success</h3>
+            <p class="text-xs opacity-70">Test whether your idea is a problem worth solving. Traction first, then build.</p>
+            <table class="table table-sm result">
+              <tr><td>Customers after 1 Year</td><td class="text-right font-semibold" id="tPsfC"></td></tr>
+              <tr><td>Trials per Month</td><td class="text-right font-semibold" id="tPsfT"></td></tr>
+              <tr><td>Leads per Month</td><td class="text-right font-semibold" id="tPsfL"></td></tr>
+            </table>
+            <p class="formula">Customers = PMF ÷ multiplier · Trials = Customers ÷ conversion · Leads = Trials ÷ conversion</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Stage 1 lead targets from Traction sheet -->
+      <div class="divider">Stage 1 lead targets (Traction Model sheet)</div>
+      <p class="text-sm">Here we don't create customers yet – we create <b>leads</b>. "Don't measure what customers say – measure what they do."
+        Proxy for your solution = the <b>offer</b>: value proposition, demo and pricing. Test via solution interviews, teaser landing pages, smoke tests or crowd-funding pages.</p>
+      <div class="grid md:grid-cols-2 gap-4 mt-2">
+        <div class="bg-base-200 rounded-box p-4">
+          <div class="text-sm opacity-70">Leads per month</div>
+          <div class="text-3xl font-bold result" id="s1Leads">–</div>
+          <div class="formula">= Customer Throughput ÷ 12 × 11</div>
+        </div>
+        <div class="bg-base-200 rounded-box p-4">
+          <div class="text-sm opacity-70">Trials per month</div>
+          <div class="text-3xl font-bold result" id="s1Trials">–</div>
+          <div class="formula">= Leads per month ÷ Lead→Trial ratio</div>
+        </div>
+      </div>
+      <div class="collapse collapse-arrow bg-base-200 mt-4">
+        <input type="checkbox" />
+        <div class="collapse-title font-medium">Lean Canvas vs. Traction Model</div>
+        <div class="collapse-content text-sm">
+          <p><b>Lean Canvas:</b> describes my business model story.</p>
+          <p><b>Traction Model:</b> describes the desired output of my business model.</p>
+          <p class="mt-2">The demo is most of all a story that walks customers from their current problem-loaded state to the future state with your solution.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PRICING ANCHOR -->
+  <section id="anchor" class="card bg-base-100 shadow">
+    <div class="card-body">
+      <h2 class="card-title text-2xl">Pricing Anchor Check <span class="badge badge-ghost">bonus</span></h2>
+      <p class="text-sm">Based on the workbook note: anchor against the customer building their own solution at 50 / developer hour. Could they build the same with 1 developer day per month?</p>
+      <div class="grid md:grid-cols-4 gap-4 mt-2">
+        <label class="form-control">
+          <div class="label"><span class="label-text font-semibold">Developer rate / hour</span><span class="label-text-alt cur">CHF</span></div>
+          <input id="devRate" type="number" min="0" step="5" class="input input-bordered" />
+        </label>
+        <label class="form-control">
+          <div class="label"><span class="label-text font-semibold">Developer hours / month</span></div>
+          <input id="devHours" type="number" min="0" step="1" class="input input-bordered" />
+          <div class="label"><span class="label-text-alt">1 day = 8 h</span></div>
+        </label>
+        <div class="bg-base-200 rounded-box p-4">
+          <div class="text-sm opacity-70">Alternative cost / month</div>
+          <div class="text-2xl font-bold result" id="anchorCost">–</div>
+        </div>
+        <div class="bg-base-200 rounded-box p-4">
+          <div class="text-sm opacity-70">Your price vs. anchor</div>
+          <div class="text-2xl font-bold result" id="anchorRatio">–</div>
+          <div class="text-xs" id="anchorMsg"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="text-center text-xs opacity-60 pb-8">
+    Calculations replicate the sheets “Back of the Envelope Test” and “Traction Model” from <i>Scaling Lean Business Case Calculations v2.xlsx</i>.
+  </footer>
+</main>
+
+<script>
+const DEFAULTS = {
+  revTarget: 736899, units: 120, unitPrice: 2.5, lifetime: 2, churn: 2,
+  conversion: 30, stageFactor: 10, leadTrial: 10, devRate: 50, devHours: 8
+};
+const $ = id => document.getElementById(id);
+const fmt = (v, d = 0) => (isFinite(v) ? v.toLocaleString('de-CH', { minimumFractionDigits: d, maximumFractionDigits: d }) : '–');
+const money = (v, d = 0) => isFinite(v) ? `${$('currency').value} ${fmt(v, d)}` : '–';
+const num = id => parseFloat($(id).value) || 0;
+
+function resetDefaults() {
+  Object.entries(DEFAULTS).forEach(([k, v]) => { if ($(k)) $(k).value = v; });
+  $('conversionNum').value = DEFAULTS.conversion;
+  document.querySelector('input[name=ltMode][value=years]').checked = true;
+  toggleLt(); calc();
+}
+function setConv(v) { $('conversion').value = v; $('conversionNum').value = v; calc(); }
+function toggleLt() {
+  const churn = document.querySelector('input[name=ltMode]:checked').value === 'churn';
+  $('ltYearsWrap').classList.toggle('hidden', churn);
+  $('ltChurnWrap').classList.toggle('hidden', !churn);
+}
+
+function calc() {
+  document.querySelectorAll('.cur').forEach(e => e.textContent = $('currency').value);
+
+  // Step 1 & 2
+  const rev = num('revTarget');                                 // C23
+  const custRev = num('units') * num('unitPrice');              // C25
+  const pricePM = custRev / 12;                                 // C26
+  const active = rev / custRev;                                 // C24
+  const churnMode = document.querySelector('input[name=ltMode]:checked').value === 'churn';
+  const churn = num('churn') / 100;
+  const lifetime = churnMode ? (1 / churn) / 12 : num('lifetime'); // C41
+  $('churnHint').textContent = churn > 0 ? `→ ${fmt(1 / churn, 1)} months = ${fmt(lifetime, 2)} yrs` : '';
+  const ltv = lifetime * custRev;                               // C40
+  const throughput = rev / ltv;                                 // C42
+
+  // Step 3
+  const conv = num('conversionNum') / 100;                      // C50
+  const ncY = throughput;                                       // C59
+  const visY = ncY / conv;                                      // C49
+  const visM = visY / 12, visW = visM / 4, visD = visW / 5;
+  const ncM = ncY / 12, ncW = ncM / 4, ncD = ncW / 5;
+
+  // Traction model
+  const f = num('stageFactor') || 10;
+  const pmf = active / f;                                       // C75
+  const psfC = pmf / f;                                         // C80
+  const psfT = psfC / conv;                                     // C79
+  const psfL = psfT / conv;                                     // C78
+  const s1Leads = throughput / 12 * 11;                         // Traction!C37
+  const s1Trials = s1Leads / (num('leadTrial') || 10);          // Traction!C38
+
+  // Output
+  $('yearlyCustRev').textContent = money(custRev, 2);
+  $('pricePerMonth').textContent = money(pricePM, 2);
+  $('activeCustomers').textContent = fmt(active, 0);
+  $('ltv').textContent = money(ltv, 2);
+  $('throughput').textContent = fmt(throughput, 0);
+  $('convLabel').textContent = (conv * 100).toFixed(1) + '%';
+
+  [['visY', visY], ['visM', visM], ['visW', visW], ['visD', visD], ['ncY', ncY], ['ncM', ncM], ['ncW', ncW], ['ncD', ncD]]
+    .forEach(([id, v]) => $(id).textContent = fmt(v, v < 100 ? 1 : 0));
+
+  $('kpiActive').textContent = fmt(active);
+  $('kpiThroughput').textContent = fmt(throughput);
+  $('kpiVisitors').textContent = fmt(visY);
+  $('kpiVisitorsDesc').textContent = `at ${(conv * 100).toFixed(1)}% conversion`;
+  $('kpiLTV').textContent = money(ltv);
+
+  $('tScaleRev').textContent = money(rev);
+  $('tScaleCR').textContent = money(custRev, 2);
+  $('tScaleAC').textContent = fmt(active, 0);
+  $('tScaleNC').textContent = fmt(throughput, 0);
+  $('tPmfC').textContent = fmt(pmf, 1);
+  $('tPsfC').textContent = fmt(psfC, 1);
+  $('tPsfT').textContent = fmt(psfT, 1);
+  $('tPsfL').textContent = fmt(psfL, 1);
+  $('s1Leads').textContent = fmt(s1Leads, 0);
+  $('s1Trials').textContent = fmt(s1Trials, 0);
+
+  // Stage bars (log scale)
+  const stages = [
+    ['Stage 1 · Problem/Solution Fit', psfC, 'progress-warning', 'bg-warning'],
+    ['Stage 2 · Product/Market Fit', pmf, 'progress-info', 'bg-info'],
+    ['Stage 3 · Scale', active, 'progress-success', 'bg-success']
+  ];
+  const maxLog = Math.log10(Math.max(active, 10)) + 0.3;
+  $('stageBars').innerHTML = stages.map(([label, v, , bg]) => {
+    const w = isFinite(v) && v > 0 ? Math.max(6, Math.min(100, (Math.log10(v + 1) / maxLog) * 100)) : 0;
+    return `<div><div class="flex justify-between text-sm mb-1"><span class="font-medium">${label}</span><span class="result font-semibold">${fmt(v, 0)} customers</span></div>
+      <div class="w-full bg-base-200 rounded-full h-4"><div class="stage-bar ${bg} h-4 rounded-full" style="width:${w}%"></div></div></div>`;
+  }).join('') + '<p class="formula">Bars use a logarithmic scale to show the ×' + f + ' step between stages.</p>';
+
+  // Pricing anchor
+  const anchor = num('devRate') * num('devHours');
+  $('anchorCost').textContent = money(anchor);
+  const ratio = pricePM / anchor;
+  $('anchorRatio').textContent = isFinite(ratio) ? (ratio * 100).toFixed(1) + '%' : '–';
+  $('anchorMsg').textContent = !isFinite(ratio) ? '' :
+    ratio < 0.1 ? 'Price is far below the alternative – room to raise pricing.' :
+    ratio <= 1 ? 'Price is below the alternative – defensible anchor.' :
+    'Price exceeds the build-it-yourself alternative – check value proposition.';
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  resetDefaults();
+  document.querySelectorAll('input, select').forEach(el => el.addEventListener('input', () => {
+    if (el.id === 'conversion') $('conversionNum').value = el.value;
+    if (el.id === 'conversionNum') $('conversion').value = el.value;
+    if (el.name === 'ltMode') toggleLt();
+    calc();
+  }));
+});
+</script>
+</body>
+</html>
